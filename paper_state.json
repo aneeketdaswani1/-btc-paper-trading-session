@@ -1,0 +1,62 @@
+{
+  "balance_usdt": 48.11,
+  "position": null,
+  "trades": [
+    {"id":1,"side":"LONG","asset":"BTCUSDT","entry":65775.1,"exit":65715.5,"size":0.005,"pnl_usd":-0.30,"note":"ADX 16.5 — below 20"},
+    {"id":2,"side":"LONG","asset":"BTCUSDT","entry_avg":65824.6,"exit":65820.5,"size":0.007,"pnl_usd":-0.03,"note":"ADX 17.2 — below 20"},
+    {"id":3,"side":"LONG","asset":"BTCUSDT","entry":64633.5,"exit":64699.0,"size":0.007,"pnl_usd":0.46,"note":"ADX 24.2 ✅ Winner"},
+    {"id":4,"side":"SHORT","asset":"BTCUSDT","entry":64560.0,"exit":64607.0,"size":0.007,"pnl_usd":-0.33,"note":"ADX 21 borderline — SuperTrend flipped"},
+    {"id":5,"side":"LONG","asset":"BTCUSDT","entry":64606.6,"exit":64583.0,"size":0.007,"pnl_usd":-0.17,"note":"ADX 22.4 borderline — regime flipped RANGE"},
+    {"id":6,"side":"LONG","asset":"BTCUSDT","entry":64745.1,"exit":64732.0,"size":0.007,"pnl_usd":-0.09,"note":"ADX 25.5 ✅ good entry — regime flipped back to 0 after 4 cycles"},
+    {"id":7,"side":"SHORT","asset":"BTCUSDT","entry":62664.0,"exit":62850.0,"size":0.007,"pnl_usd":-1.32,"note":"ADX 31.3 ✅ SIG_SHORT+SIG_PULL_S+DipSell — stopped at SL $62,850 when BTC reversed +$1,000 from session low"},
+    {"id":8,"side":"LONG","asset":"BTCUSDT","entry":63584.7,"exit":63552.2,"size":0.007,"pnl_usd":-0.23,"note":"ADX 47.3 ✅ SIG_LONG+SIG_PULL_L+DipBuy — force exit: REGIME flipped + SuperTrend bear. Accidental short also closed, net -$0.24 total"},
+    {"id":9,"side":"SHORT","asset":"BTCUSDT","entry":63552.2,"exit":63543.0,"size":0.007,"pnl_usd":0.06,"note":"ACCIDENTAL — opened during long close procedure, immediately closed"}
+  ],
+  "session_pnl": -2.02,
+  "cycle": 60,
+  "timeframe_btc": "5M",
+  "timeframe_gold": "1M",
+
+  "btc_rules": {
+    "adx_min": 25,
+    "size": 0.007,
+    "regime_required": "TREND",
+    "signal_required": "SIG_LONG or SIG_SHORT"
+  },
+
+  "gold_strategy": "PDH_PDL_SWEEP",
+  "gold_size": 0.5,
+  "gold_status": "ACTIVE — PDH/PDL Sweep strategy. 0.5oz = ~$33 margin at 50x. Within $49.67 balance.",
+
+  "gold_state": {
+    "state": "watching",
+    "pdh": 4329.865,
+    "pdl": 4201.495,
+    "current_price": 4184.415,
+    "note": "Price far below PDL ($4,201.5) — sustained breakdown, not a fresh sweep. Waiting for price to recover toward PDL or spike toward PDH.",
+    "sweep_direction": null,
+    "sweep_bar_time": null,
+    "bars_since_sweep": 0,
+    "reversal_candle": null,
+    "entry_price": null,
+    "sl": null,
+    "tp1": null,
+    "tp2": null,
+    "tp1_hit": false,
+    "position_side": null
+  },
+
+  "rules_locked": {
+    "btc_adx_min": 25,
+    "btc_size": 0.007,
+    "gold_strategy": "PDH_PDL_SWEEP",
+    "gold_size": "0.5oz",
+    "gold_timeframe": "1M",
+    "gold_entry_rule": "Sweep PDH/PDL → reversal candle → break of candle extreme → entry",
+    "gold_skip_rule": "No reversal candle within 8 bars of sweep → skip. High-impact news → skip.",
+    "gold_tp1": "nearest swing high/low — book 50%, move SL to breakeven",
+    "gold_tp2": "next swing high/low — let rest run",
+    "max_open_positions": 1,
+    "full_autonomy": true
+  }
+}

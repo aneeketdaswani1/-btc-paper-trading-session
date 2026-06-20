@@ -1,65 +1,150 @@
 {
-  "watchlist": ["BTCUSDT"],
-  "default_timeframe": "1",
+  "watchlist": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XAUUSD"],
+  "scan_order": ["OKX:BTCUSDT", "OKX:ETHUSDT", "OKX:SOLUSDT", "OANDA:XAUUSD"],
+  "active_strategy": "universal_scalper",
 
-  "strategy": {
-    "name": "10-Second Momentum Scalper",
-    "sources": [
-      "Price momentum — buy if last close > previous close (green candle)",
-      "RSI filter — only trade when RSI is not at an extreme (30–70 range)"
-    ],
-    "primary_timeframes": [
-      "1-minute (signal source)",
-      "10-second execution loop"
-    ]
+  "asset_config": {
+    "OKX:BTCUSDT": {
+      "size": 0.009,
+      "size_unit": "BTC",
+      "min_size": 0.001,
+      "leverage": "10x",
+      "notes": "Primary asset — BTC/Gold Dual v3 indicator"
+    },
+    "OKX:ETHUSDT": {
+      "size": 0.05,
+      "size_unit": "ETH",
+      "min_size": 0.01,
+      "leverage": "10x",
+      "notes": "High beta to BTC — more signals per day"
+    },
+    "OKX:SOLUSDT": {
+      "size": 0.5,
+      "size_unit": "SOL",
+      "min_size": 0.1,
+      "leverage": "10x",
+      "notes": "Highest volatility of the group — best for scalping"
+    },
+    "OANDA:XAUUSD": {
+      "size": 0.5,
+      "size_unit": "oz",
+      "min_size": 0.5,
+      "leverage": "50x",
+      "timeframe": "1M",
+      "strategy": "PDH_PDL_SWEEP",
+      "notes": "Gold PDH/PDL sweep reversal. 0.5oz = ~$33 margin at 50x. PDH/PDL read from Dual v3 indicator. Entry on reversal candle break. TP1=50% at nearest swing, TP2=rest at next swing. Skip if no reversal candle within 8 bars."
+    }
   },
 
-  "indicators": {
-    "rsi_14": "Momentum filter. Only trade when RSI is between 30–70 (avoid extremes).",
-    "price_momentum": "Compare last close vs previous close. Up = long signal. Down = short signal."
+  "indicators_on_chart": {
+    "pane_0_BTC": [
+      "BTC/Gold Dual v3: Trend + Breakout + Sweep",
+      "VWAP",
+      "Moving Average Exponential (EMA50)",
+      "Moving Average Exponential (EMA200)",
+      "Relative Strength Index",
+      "Volume"
+    ],
+    "pane_1_Gold": [
+      "BTC/Gold Dual v3: Trend + Breakout + Sweep",
+      "Active Cross ATR [Universal]",
+      "VWAP",
+      "Moving Average Exponential",
+      "Relative Strength Index",
+      "Volume"
+    ],
+    "notes": "MACD/BB/Stochastic cannot be added via MCP API — not supported. VWAP added successfully."
   },
 
-  "bias_criteria": {
-    "bullish": [
-      "Last 1-min candle closed higher than the one before it",
-      "RSI is between 30 and 70"
-    ],
-    "bearish": [
-      "Last 1-min candle closed lower than the one before it",
-      "RSI is between 30 and 70"
-    ],
-    "neutral": [
-      "RSI is above 70 (overbought — skip)",
-      "RSI is below 30 (oversold — skip)",
-      "Candle close change is less than 0.05% (chop — skip)"
-    ]
+  "strategies": {
+    "universal_scalper": {
+      "name": "Universal SuperTrend + EMA + VWAP + RSI + Community Sentiment Scalper",
+      "timeframe": "1M / 5M",
+      "active": true,
+      "signals_per_day": "15-30 across all 4 assets",
+      "expected_win_rate": "60-65%",
+      "indicators": {
+        "btc_gold_dual_v3": "Primary signal — SIG_LONG / SIG_SHORT / ADX / REGIME / SuperTrend / EMA50 / EMA200",
+        "vwap": "Intraday bias — price above VWAP = bullish, below = bearish. LONG only above VWAP, SHORT only below.",
+        "active_cross_atr": "TP/SL levels for Gold — LongSL, LongTP, ShortSL, ShortTP",
+        "rsi_14": "Momentum gate — Long: 50-75, Short: 25-50",
+        "community_ideas": "TradingView public ideas — fetch at session start + every 30 min. Score bullish vs bearish count. Use as sentiment confirmation layer."
+      },
+      "entry_rules": {
+        "long":  "ADX > 20 + SIG_LONG=1 + SuperTrend BULL + price above EMA50 + price above VWAP + RSI 50-75 + community NOT strongly bearish",
+        "short": "ADX > 20 + SIG_SHORT=1 + SuperTrend BEAR + price below EMA50 + price below VWAP + RSI 25-50 + community NOT strongly bullish"
+      },
+      "entry_priority": "Rank by ADX value descending — trade the asset with highest ADX + signal combo",
+      "exit_rules": {
+        "stop":   "1x ATR below entry (long) / above entry (short) — set broker-side at entry",
+        "target": "2x ATR from entry — set broker-side at entry",
+        "regime_change": "Close immediately if regime flips against position",
+        "vwap_flip": "Close if price crosses VWAP against position direction"
+      },
+      "size_up_rules": {
+        "condition": "ADX > 30 AND multiple signals firing (SIG_LONG + SIG_TREND_L + SIG_BREAK_L) AND community sentiment aligns",
+        "action": "Use 1.5x normal size — e.g. 0.009 BTC → 0.013 BTC"
+      }
+    }
   },
 
-  "entry_rules": {
-    "long": [
-      "Last close > previous close by at least 0.05%",
-      "RSI between 30 and 70",
-      "Enter market buy immediately"
-    ],
-    "short": [
-      "Last close < previous close by at least 0.05%",
-      "RSI between 30 and 70",
-      "Enter market sell immediately"
-    ]
+  "community_sentiment": {
+    "how_to_fetch": "WebFetch https://www.tradingview.com/ideas/bitcoin/ and https://www.tradingview.com/ideas/ethereum/ each session start",
+    "scoring": "Count bullish vs bearish ideas in top 8 results. Score = bullish_count / total_count",
+    "thresholds": {
+      "strongly_bullish": ">= 0.7 — prefer longs, skip shorts unless very high conviction",
+      "neutral": "0.4 - 0.7 — take signals in either direction",
+      "strongly_bearish": "<= 0.3 — prefer shorts, skip longs unless very high conviction"
+    },
+    "last_fetch": "2026-06-17T21:38:00Z",
+    "current_sentiment": {
+      "BTC": {
+        "score": 0.45,
+        "label": "NEUTRAL-BEARISH",
+        "bullish_count": 4,
+        "bearish_count": 4,
+        "key_bull_level": 65300,
+        "key_bear_level": 63800,
+        "note": "Price at $64,622 is BELOW $64,918 key support — multiple ideas flip bearish below this level"
+      },
+      "ETH": {
+        "score": 0.60,
+        "label": "NEUTRAL-BULLISH",
+        "bullish_count": 3,
+        "bearish_count": 2,
+        "key_bull_level": 1790,
+        "key_support": 1750,
+        "note": "Holding above $1,750 support — bullish IF price breaks above $1,790"
+      },
+      "SOL": {
+        "score": 0.50,
+        "label": "NEUTRAL",
+        "note": "Not fetched this session — use NEUTRAL by default"
+      },
+      "GOLD": {
+        "score": 0.50,
+        "label": "NEUTRAL",
+        "note": "Not fetched this session — use NEUTRAL by default"
+      }
+    }
   },
 
-  "exit_rules": [
-    "Exit automatically after 10 seconds (next loop tick closes previous position)",
-    "No manual exit management — pure time-based scalp"
-  ],
+  "risk_management": {
+    "max_risk_per_trade": "1%",
+    "max_open_positions": 1,
+    "rr_ratio": "1:2",
+    "commission": "0.05% per side",
+    "breakeven_win_rate": "34%",
+    "expected_win_rate": "60-65%",
+    "adx_hard_filter": 20,
+    "notes": "ADX < 20 = no trade, period. Learned from first 2 losing trades."
+  },
 
-  "risk_rules": [
-    "Fixed trade size: 1% of portfolio per trade",
-    "Maximum trade size: $3.00",
-    "Maximum 6 trades per 60-second run",
-    "No stop loss — exit is time-based at next tick",
-    "For demo purposes only — minimum BitGet order size may apply"
-  ],
-
-  "notes": "Demo strategy for YouTube video. Runs 6 trades over 60 seconds, one every 10 seconds. Signal is simple price momentum on 1-min candles with RSI sanity check."
+  "why_multiple_assets": {
+    "btc": "Anchor asset — most reliable signals from Dual v3",
+    "eth": "85% correlated to BTC but 20-30% higher daily range = more profit per trade",
+    "sol": "High beta memecoin-adjacent — ADX spikes frequently = more valid entries",
+    "gold": "Uncorrelated to crypto — fires when crypto is ranging (diversification)",
+    "combined": "4 assets × ~5 valid signals/day = 20 opportunities vs 5 on BTC alone"
+  }
 }

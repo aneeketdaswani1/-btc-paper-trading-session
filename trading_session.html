@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BTC Paper Trading Session</title>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--surface2:#21262d;--border:#30363d;--green:#3fb950;--red:#f85149;--yellow:#d29922;--blue:#58a6ff;--purple:#bc8cff;--orange:#ffa657;--text:#e6edf3;--muted:#8b949e;--dim:#484f58;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'SF Mono','Fira Code',monospace;font-size:13px;line-height:1.6;min-height:100vh;}
+
+/* NAV */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:stretch;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.topbar-brand{display:flex;align-items:center;gap:10px;padding:12px 0;}
+.topbar-brand h1{font-size:15px;font-weight:700;}
+.live-dot{width:7px;height:7px;background:var(--green);border-radius:50%;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.tab-list{display:flex;align-items:stretch;gap:0;}
+.tab{padding:0 16px;border:none;background:transparent;color:var(--muted);cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.4px;border-bottom:2px solid transparent;transition:all .15s;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue);}
+.topbar-actions{display:flex;align-items:center;gap:8px;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-family:inherit;font-size:11px;font-weight:600;letter-spacing:.3px;transition:all .15s;}
+.btn:hover{background:var(--border);border-color:var(--muted);}
+.btn-primary{background:rgba(88,166,255,.15);border-color:rgba(88,166,255,.4);color:var(--blue);}
+.btn-primary:hover{background:rgba(88,166,255,.25);}
+.btn-green{background:rgba(63,185,80,.15);border-color:rgba(63,185,80,.4);color:var(--green);}
+.btn-green:hover{background:rgba(63,185,80,.25);}
+.btn-red{background:rgba(248,81,73,.15);border-color:rgba(248,81,73,.4);color:var(--red);}
+.btn-sm{padding:4px 10px;font-size:10px;}
+
+/* LAYOUT */
+.page{display:none;padding:24px 28px;max-width:1280px;margin:0 auto;}
+.page.active{display:block;}
+.grid-5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.grid-3{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px;}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.card-header{padding:10px 16px;border-bottom:1px solid var(--border);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;}
+.card-body{padding:16px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 16px;}
+.stat-label{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px;}
+.stat-value{font-size:20px;font-weight:700;margin-top:3px;}
+.stat-sub{color:var(--dim);font-size:10px;margin-top:2px;}
+
+/* COLORS */
+.green{color:var(--green);}.red{color:var(--red);}.blue{color:var(--blue);}
+.yellow{color:var(--yellow);}.orange{color:var(--orange);}.purple{color:var(--purple);}.muted{color:var(--muted);}
+
+/* MARKET STRIP */
+.market-strip{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 20px;margin-bottom:16px;display:flex;gap:28px;flex-wrap:wrap;align-items:center;}
+.m-sep{width:1px;height:36px;background:var(--border);}
+.m-label{font-size:10px;color:var(--dim);text-transform:uppercase;}
+.m-val{font-size:14px;font-weight:700;margin-top:1px;}
+.m-price{font-size:22px;font-weight:800;color:var(--blue);}
+
+/* BADGES */
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.4px;}
+.badge-long{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.3);}
+.badge-short{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.3);}
+.badge-flat{background:rgba(139,148,158,.12);color:var(--muted);border:1px solid rgba(139,148,158,.25);}
+.tag{display:inline-block;padding:1px 6px;border-radius:3px;font-size:9px;font-weight:700;}
+.tag-blue{background:rgba(88,166,255,.15);color:var(--blue);border:1px solid rgba(88,166,255,.25);}
+.tag-green{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.25);}
+.tag-red{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.25);}
+.tag-yellow{background:rgba(210,153,34,.15);color:var(--yellow);border:1px solid rgba(210,153,34,.25);}
+.tag-purple{background:rgba(188,140,255,.15);color:var(--purple);border:1px solid rgba(188,140,255,.25);}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;}
+th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px;padding:8px 14px;text-align:left;border-bottom:1px solid var(--border);cursor:pointer;user-select:none;white-space:nowrap;}
+th:hover{color:var(--text);}
+th .sort-icon{margin-left:4px;opacity:.4;}
+td{padding:9px 14px;border-bottom:1px solid rgba(48,54,61,.5);font-size:12px;vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr.trade-row{cursor:pointer;transition:background .1s;}
+tr.trade-row:hover td{background:rgba(88,166,255,.04);}
+tr.trade-row.expanded td{background:rgba(88,166,255,.06);}
+.detail-row td{padding:0;}
+.detail-inner{background:rgba(88,166,255,.04);border-left:3px solid var(--blue);padding:12px 20px;font-size:11px;color:var(--muted);display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.detail-inner.hidden{display:none;}
+.d-field label{font-size:9px;text-transform:uppercase;color:var(--dim);}
+.d-field span{display:block;color:var(--text);font-weight:600;}
+
+/* FILTERS */
+.filter-bar{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.filter-btn{padding:5px 12px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-family:inherit;font-size:11px;font-weight:600;transition:all .12s;}
+.filter-btn:hover{border-color:var(--muted);color:var(--text);}
+.filter-btn.active{background:rgba(88,166,255,.15);border-color:rgba(88,166,255,.4);color:var(--blue);}
+
+/* CONDITIONS */
+.cond{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(48,54,61,.4);}
+.cond:last-child{border-bottom:none;}
+.cond-icon{width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;}
+.pass{background:rgba(63,185,80,.2);color:var(--green);}
+.fail{background:rgba(248,81,73,.2);color:var(--red);}
+.warn{background:rgba(210,153,34,.2);color:var(--yellow);}
+.cond-label{flex:1;font-size:12px;}
+.cond-val{font-size:11px;color:var(--muted);font-weight:600;}
+
+/* CANVAS */
+canvas{display:block;width:100%;}
+
+/* TIMELINE */
+.cycle-entry{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid rgba(48,54,61,.35);align-items:flex-start;}
+.cycle-entry:last-child{border-bottom:none;}
+.c-num{min-width:30px;height:20px;background:var(--surface2);border:1px solid var(--border);border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--dim);font-weight:700;flex-shrink:0;}
+.c-body{flex:1;}
+.c-price{font-size:12px;font-weight:600;}
+.c-note{font-size:10px;color:var(--muted);margin-top:1px;}
+.c-tags{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;}
+.cycle-scroll{max-height:420px;overflow-y:auto;padding-right:4px;}
+.cycle-scroll::-webkit-scrollbar{width:4px;}
+.cycle-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+/* EVENTS */
+.event{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid rgba(48,54,61,.4);align-items:flex-start;}
+.event:last-child{border-bottom:none;}
+.ev-icon{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+.ev-title{font-weight:700;font-size:12px;}
+.ev-desc{color:var(--muted);font-size:11px;margin-top:3px;line-height:1.55;}
+.ev-meta{color:var(--dim);font-size:10px;margin-top:4px;}
+
+/* RULES */
+.rule-entry{padding:9px 0;border-bottom:1px solid rgba(48,54,61,.4);display:flex;gap:10px;}
+.rule-entry:last-child{border-bottom:none;}
+.rule-num{color:var(--dim);font-size:11px;min-width:28px;padding-top:1px;}
+.rule-text{font-size:12px;color:var(--muted);}
+.rule-text strong{color:var(--text);}
+
+/* TOAST */
+#toast{position:fixed;bottom:24px;right:24px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 16px;font-size:12px;color:var(--text);opacity:0;transform:translateY(8px);transition:all .2s;pointer-events:none;z-index:9999;}
+#toast.show{opacity:1;transform:translateY(0);}
+
+/* MODAL */
+#modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
+#modal-overlay.show{opacity:1;pointer-events:all;}
+#modal{background:var(--surface);border:1px solid var(--border);border-radius:10px;width:500px;max-width:90vw;max-height:85vh;overflow-y:auto;}
+#modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px;}
+#modal-body{padding:20px;}
+#modal-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;padding:2px 6px;border-radius:4px;}
+#modal-close:hover{background:var(--surface2);color:var(--text);}
+
+/* HIGHLIGHT BOXES */
+.hbox{border-radius:6px;padding:12px 14px;margin-bottom:10px;font-size:11px;}
+.hbox-title{font-weight:700;font-size:12px;margin-bottom:4px;}
+.hbox-body{color:var(--muted);line-height:1.6;}
+.hbox-blue{background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.2);}
+.hbox-blue .hbox-title{color:var(--blue);}
+.hbox-green{background:rgba(63,185,80,.08);border:1px solid rgba(63,185,80,.2);}
+.hbox-green .hbox-title{color:var(--green);}
+.hbox-red{background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.2);}
+.hbox-red .hbox-title{color:var(--red);}
+.hbox-yellow{background:rgba(210,153,34,.08);border:1px solid rgba(210,153,34,.2);}
+.hbox-yellow .hbox-title{color:var(--yellow);}
+
+/* PROGRESS */
+.progress-bar{height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;margin-top:6px;}
+.progress-fill{height:100%;border-radius:3px;transition:width .4s;}
+
+/* MISC */
+.section-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.divider{width:1px;background:var(--border);}
+.spin{animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="live-dot"></div>
+    <h1>BTC Paper Trading</h1>
+    <span class="muted" style="font-size:11px">/ Real50USD · Cycle 60</span>
+  </div>
+  <div class="tab-list">
+    <button class="tab active" onclick="switchTab('dashboard')">Dashboard</button>
+    <button class="tab" onclick="switchTab('trades')">Trades (9)</button>
+    <button class="tab" onclick="switchTab('cycles')">Cycle Log (60)</button>
+    <button class="tab" onclick="switchTab('strategy')">Strategy</button>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn" onclick="exportCSV()">⬇ Export CSV</button>
+    <button class="btn" onclick="copyJSON()">⎘ Copy JSON</button>
+    <button class="btn btn-primary" id="refresh-btn" onclick="simulateRefresh()">↻ Refresh</button>
+  </div>
+</div>
+
+<!-- ═══════════════ DASHBOARD PAGE ═══════════════ -->
+<div id="page-dashboard" class="page active">
+
+  <!-- Stats -->
+  <div class="grid-5">
+    <div class="stat-card">
+      <div class="stat-label">Balance</div>
+      <div class="stat-value blue" id="stat-balance">$48.11</div>
+      <div class="stat-sub">Started ~$50.13</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Session P&L</div>
+      <div class="stat-value red">−$2.02</div>
+      <div class="stat-sub">9 closed trades</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Win / Loss</div>
+      <div class="stat-value"><span class="green">2</span><span class="muted" style="font-size:14px"> / </span><span class="red">7</span></div>
+      <div class="stat-sub">22% win rate</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Position</div>
+      <div class="stat-value"><span class="badge badge-flat">FLAT</span></div>
+      <div class="stat-sub">Cycle 60 running</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Best / Worst</div>
+      <div class="stat-value"><span class="green">+$0.46</span> / <span class="red">−$1.32</span></div>
+      <div class="stat-sub">Trade #3 / Trade #7</div>
+    </div>
+  </div>
+
+  <!-- Market strip -->
+  <div class="market-strip" id="market-strip">
+    <div>
+      <div class="m-label">BTC/USDT · OKX · 5M</div>
+      <div class="m-price" id="ms-price">$63,573</div>
+    </div>
+    <div class="m-sep"></div>
+    <div><div class="m-label">ADX</div><div class="m-val yellow" id="ms-adx">38.8 ↓</div></div>
+    <div><div class="m-label">Regime</div><div class="m-val green">TREND</div></div>
+    <div><div class="m-label">RSI</div><div class="m-val blue" id="ms-rsi">56.6 ↓</div></div>
+    <div><div class="m-label">SuperTrend</div><div class="m-val green">BULL $63,407</div></div>
+    <div><div class="m-label">EMA 50</div><div class="m-val">$63,425</div></div>
+    <div><div class="m-label">SIG_SHORT</div><div class="m-val yellow">ACTIVE</div></div>
+    <div><div class="m-label">SIG_LONG</div><div class="m-val muted">—</div></div>
+    <div class="m-sep"></div>
+    <div><div class="m-label">PDH / PDL</div><div class="m-val">$63,664 / $62,310</div></div>
+    <div class="m-sep"></div>
+    <div><div class="m-label">Gold (stale)</div><div class="m-val muted">$4,155 · No setup</div></div>
+  </div>
+
+  <div class="grid-3">
+    <!-- P&L Chart -->
+    <div class="card">
+      <div class="card-header">Cumulative P&L
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-sm" onclick="toggleChartMode(this)">Toggle Bar/Line</button>
+        </div>
+      </div>
+      <div class="card-body" style="padding:12px">
+        <canvas id="pnl-chart" height="180"></canvas>
+      </div>
+    </div>
+
+    <!-- SHORT setup checker -->
+    <div class="card">
+      <div class="card-header">SHORT Setup Status <span class="tag tag-yellow">4/5 conditions</span></div>
+      <div class="card-body">
+        <div class="cond">
+          <div class="cond-icon pass">✓</div>
+          <div class="cond-label">ADX &gt; 25</div>
+          <div class="cond-val green">38.8 ✅</div>
+        </div>
+        <div class="cond">
+          <div class="cond-icon pass">✓</div>
+          <div class="cond-label">REGIME_TREND = 1</div>
+          <div class="cond-val green">TREND ✅</div>
+        </div>
+        <div class="cond">
+          <div class="cond-icon pass">✓</div>
+          <div class="cond-label">SIG_SHORT = 1</div>
+          <div class="cond-val green">Active ✅</div>
+        </div>
+        <div class="cond">
+          <div class="cond-icon fail">✗</div>
+          <div class="cond-label">SuperTrend BEAR</div>
+          <div class="cond-val red">BULL +$166 ❌</div>
+        </div>
+        <div class="cond">
+          <div class="cond-icon fail">✗</div>
+          <div class="cond-label">RSI 25–50</div>
+          <div class="cond-val red">56.6 ❌</div>
+        </div>
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:6px">RSI → 50 progress</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:47%;background:var(--yellow)"></div></div>
+          <div style="font-size:10px;color:var(--dim);margin-top:4px">56.6 / need &lt;50 · ADX hits 25 in ~14 more bars</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Key events + trade summary -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">Key Session Events</div>
+      <div class="card-body" style="padding:8px 16px">
+        <div class="event">
+          <div class="ev-icon" style="background:rgba(63,185,80,.15)">📈</div>
+          <div>
+            <div class="ev-title green">52 BTC Reversal at SuperTrend</div>
+            <div class="ev-desc">Institutional buy at exact ST support $63,407 — bar low $63,407 → close $63,495 with 52 BTC volume. Largest bar of the session. Rules prevented a SHORT into the reversal.</div>
+            <div class="ev-meta">Cycle 48 · ~21:29 UTC</div>
+          </div>
+        </div>
+        <div class="event">
+          <div class="ev-icon" style="background:rgba(255,166,87,.15)">⚡</div>
+          <div>
+            <div class="ev-title yellow">PDH Sweep → Short Context</div>
+            <div class="ev-desc">BTC swept PDH $63,664 → $63,775 (+$111), then sold off. SIG_SHORT fired and persisted 20+ cycles. RSI peaked at 80, declined toward 50.</div>
+            <div class="ev-meta">Cycles 28-35 · ~20:55 UTC</div>
+          </div>
+        </div>
+        <div class="event">
+          <div class="ev-icon" style="background:rgba(248,81,73,.15)">🛑</div>
+          <div>
+            <div class="ev-title red">Trade #7 Worst Loss (−$1.32)</div>
+            <div class="ev-desc">SHORT at $62,664, ADX 31.3. BTC reversed +$1,000 from session low, stopped at SL $62,850. Clean signal, bad luck on the reversal.</div>
+            <div class="ev-meta">Cycle ~18</div>
+          </div>
+        </div>
+        <div class="event">
+          <div class="ev-icon" style="background:rgba(248,81,73,.15)">⚠️</div>
+          <div>
+            <div class="ev-title orange">Accidental SHORT (Trade #9)</div>
+            <div class="ev-desc">After closing LONG via positions table, placed extra SELL market order — opened a new SHORT. Fix: ONLY use close button, never a separate market order.</div>
+            <div class="ev-meta">Cycle 26 · Rule now locked</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Lessons Learned</div>
+      <div class="card-body">
+        <div class="hbox hbox-red">
+          <div class="hbox-title">Never issue separate market order to close</div>
+          <div class="hbox-body">Use ONLY positions table close button → confirm dialog. A separate SELL opens a new SHORT after the LONG is already closed.</div>
+        </div>
+        <div class="hbox hbox-green">
+          <div class="hbox-title">Rules protected from 52 BTC trap</div>
+          <div class="hbox-body">RSI>50 + ST BULL blocked SHORT at cycle 48 — exactly when 52 BTC institutional buyers reversed the market upward.</div>
+        </div>
+        <div class="hbox hbox-yellow">
+          <div class="hbox-title">SIG_SHORT persists across bullish bars</div>
+          <div class="hbox-body">PDH sweep context keeps SIG_SHORT=1 even as price rallies $200. Trust RSI + ST gate — don't override the signal filter.</div>
+        </div>
+        <div class="hbox hbox-blue">
+          <div class="hbox-title">ADX decay = trend weakening</div>
+          <div class="hbox-body">ADX dropped 48.6→38.8 over 15 bars post-reversal. If it reaches 25, all entries blocked. Declining ADX with no setup = stay flat.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════ TRADES PAGE ═══════════════ -->
+<div id="page-trades" class="page">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+    <div class="filter-bar" style="margin-bottom:0">
+      <button class="filter-btn active" onclick="filterTrades('all',this)">All (9)</button>
+      <button class="filter-btn" onclick="filterTrades('LONG',this)">Longs (6)</button>
+      <button class="filter-btn" onclick="filterTrades('SHORT',this)">Shorts (3)</button>
+      <button class="filter-btn" onclick="filterTrades('win',this)">Winners (2)</button>
+      <button class="filter-btn" onclick="filterTrades('loss',this)">Losers (7)</button>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button class="btn btn-sm" onclick="sortBy('pnl')">Sort by P&L</button>
+      <button class="btn btn-sm" onclick="sortBy('adx')">Sort by ADX</button>
+      <button class="btn btn-sm" onclick="sortBy('id')">Sort by #</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <table id="trade-table">
+      <thead>
+        <tr>
+          <th onclick="sortBy('id')"># <span class="sort-icon">↕</span></th>
+          <th>Side</th>
+          <th onclick="sortBy('entry')">Entry <span class="sort-icon">↕</span></th>
+          <th>Exit</th>
+          <th>Size</th>
+          <th onclick="sortBy('pnl')">P&L <span class="sort-icon">↕</span></th>
+          <th onclick="sortBy('adx')">ADX <span class="sort-icon">↕</span></th>
+          <th>Result</th>
+          <th>Note</th>
+          <th>Detail</th>
+        </tr>
+      </thead>
+      <tbody id="trade-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- P&L per trade bar -->
+  <div class="card" style="margin-top:16px">
+    <div class="card-header">P&L per Trade</div>
+    <div class="card-body" style="padding:12px">
+      <canvas id="bar-chart" height="100"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════ CYCLES PAGE ═══════════════ -->
+<div id="page-cycles" class="page">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">Full Cycle Log <span style="color:var(--dim)">60 cycles</span>
+        <input id="cycle-search" oninput="filterCycles()" placeholder="Search cycles..." style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:3px 8px;border-radius:4px;font-family:inherit;font-size:11px;width:160px;">
+      </div>
+      <div class="card-body" style="padding:8px 16px">
+        <div class="cycle-scroll" id="cycle-log"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header">Notable Cycles</div>
+        <div class="card-body" style="padding:8px 16px">
+          <div class="cycle-entry">
+            <div class="c-num">38</div>
+            <div class="c-body">
+              <div class="c-price">$63,450 — Closest to SHORT entry</div>
+              <div class="c-note">RSI 48.8 ✓, ADX 48.6 ✓, SuperTrend $43 gap — only 1 condition remaining</div>
+              <div class="c-tags"><span class="tag tag-yellow">RSI ✓</span><span class="tag tag-red">ST BULL ❌</span><span class="tag tag-blue">$43 gap</span></div>
+            </div>
+          </div>
+          <div class="cycle-entry">
+            <div class="c-num">47</div>
+            <div class="c-body">
+              <div class="c-price">$63,430 — SuperTrend touched</div>
+              <div class="c-note">Bar low $63,407 = exact ST level, 11 BTC volume spike</div>
+              <div class="c-tags"><span class="tag tag-yellow">11 BTC</span><span class="tag tag-blue">4/5 SHORT</span></div>
+            </div>
+          </div>
+          <div class="cycle-entry">
+            <div class="c-num">48</div>
+            <div class="c-body">
+              <div class="c-price green">$63,495 — 52 BTC Reversal Bar</div>
+              <div class="c-note">Biggest bar of session. ST support defended. Rules saved from wrong-side SHORT.</div>
+              <div class="c-tags"><span class="tag tag-purple">52 BTC vol</span><span class="tag tag-green">Rules worked</span></div>
+            </div>
+          </div>
+          <div class="cycle-entry">
+            <div class="c-num">51</div>
+            <div class="c-body">
+              <div class="c-price">$63,585 — 32 BTC, near PDH</div>
+              <div class="c-note">Bar high $63,623 — only $41 from PDH. SIG_LONG still 0 despite bull momentum.</div>
+              <div class="c-tags"><span class="tag tag-yellow">32 BTC</span><span class="tag tag-red">SIG_LONG=0</span></div>
+            </div>
+          </div>
+          <div class="cycle-entry">
+            <div class="c-num">52</div>
+            <div class="c-body">
+              <div class="c-price">$63,584 — Chart anomaly</div>
+              <div class="c-note">After symbol switch, briefly showed ADX 20.4 + RANGE mode + Range High/Low. Resolved next cycle.</div>
+              <div class="c-tags"><span class="tag tag-red">Chart glitch</span><span class="tag tag-blue">No trade</span></div>
+            </div>
+          </div>
+          <div class="cycle-entry">
+            <div class="c-num">60</div>
+            <div class="c-body">
+              <div class="c-price">$63,573 — Current</div>
+              <div class="c-note">ADX 38.8, RSI 56.6 slowly declining toward 50. Ranging $63,537–$63,623.</div>
+              <div class="c-tags"><span class="tag tag-yellow">ADX↓</span><span class="tag tag-blue">Watching</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">Cycle Stats</div>
+        <div class="card-body">
+          <div class="cond" style="padding:6px 0"><div class="cond-label">Total cycles run</div><div class="cond-val">60</div></div>
+          <div class="cond" style="padding:6px 0"><div class="cond-label">Cycles with position</div><div class="cond-val">~20</div></div>
+          <div class="cond" style="padding:6px 0"><div class="cond-label">Cycles flat (waiting)</div><div class="cond-val">~40</div></div>
+          <div class="cond" style="padding:6px 0"><div class="cond-label">SIG_SHORT cycles</div><div class="cond-val">25+</div></div>
+          <div class="cond" style="padding:6px 0"><div class="cond-label">Near-miss SHORT entries</div><div class="cond-val">3 (cycles 38, 39, 46)</div></div>
+          <div class="cond" style="padding:6px 0"><div class="cond-label">Gold setups this session</div><div class="cond-val red">0 (feed stale)</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ STRATEGY PAGE ═══════════════ -->
+<div id="page-strategy" class="page">
+  <div class="grid-2">
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header">Strategy A — BTC Dual v3 (Locked)</div>
+        <div class="card-body">
+          <div class="section-title">LONG Entry (ALL required)</div>
+          <div class="rule-entry"><div class="rule-num">1.</div><div class="rule-text"><strong>ADX &gt; 25</strong> — hard filter, no exceptions ever</div></div>
+          <div class="rule-entry"><div class="rule-num">2.</div><div class="rule-text"><strong>REGIME_TREND = 1</strong> — trending market only, not ranging</div></div>
+          <div class="rule-entry"><div class="rule-num">3.</div><div class="rule-text"><strong>SIG_LONG = 1</strong> — primary BTC/Gold Dual v3 signal</div></div>
+          <div class="rule-entry"><div class="rule-num">4.</div><div class="rule-text"><strong>SuperTrend BULL</strong> — price above SuperTrend line</div></div>
+          <div class="rule-entry"><div class="rule-num">5.</div><div class="rule-text"><strong>RSI 50–75</strong> — momentum in long zone</div></div>
+          <div class="section-title" style="margin-top:16px">SHORT Entry (ALL required)</div>
+          <div class="rule-entry"><div class="rule-num">1.</div><div class="rule-text"><strong>ADX &gt; 25</strong> — same hard filter</div></div>
+          <div class="rule-entry"><div class="rule-num">2.</div><div class="rule-text"><strong>REGIME_TREND = 1</strong></div></div>
+          <div class="rule-entry"><div class="rule-num">3.</div><div class="rule-text"><strong>SIG_SHORT = 1</strong></div></div>
+          <div class="rule-entry"><div class="rule-num">4.</div><div class="rule-text"><strong>SuperTrend BEAR</strong> — price below SuperTrend</div></div>
+          <div class="rule-entry"><div class="rule-num">5.</div><div class="rule-text"><strong>RSI 25–50</strong> — momentum in short zone</div></div>
+          <div class="section-title" style="margin-top:16px">Exit Rules</div>
+          <div class="rule-entry"><div class="rule-num">SL</div><div class="rule-text"><strong>SuperTrend level</strong> set broker-side at entry</div></div>
+          <div class="rule-entry"><div class="rule-num">TP</div><div class="rule-text"><strong>2× risk from entry</strong> set broker-side at entry</div></div>
+          <div class="rule-entry"><div class="rule-num">!</div><div class="rule-text"><strong>Force exit</strong>: SuperTrend flip OR REGIME → RANGE</div></div>
+          <div class="section-title" style="margin-top:16px">Sizing</div>
+          <div class="rule-entry"><div class="rule-num">std</div><div class="rule-text"><strong>0.007 BTC</strong> standard size</div></div>
+          <div class="rule-entry"><div class="rule-num">1.5×</div><div class="rule-text">If ADX &gt; 30 + multiple signals + sentiment aligned</div></div>
+          <div class="rule-entry"><div class="rule-num">max</div><div class="rule-text"><strong>1 open position</strong> at a time (BTC or Gold, not both)</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">Strategy B — Gold PDH/PDL Sweep</div>
+        <div class="card-body">
+          <div class="section-title">The Setup</div>
+          <div class="rule-entry"><div class="rule-num">1.</div><div class="rule-text">Price breaks <strong>above PDH</strong> or <strong>below PDL</strong> on 1M bar</div></div>
+          <div class="rule-entry"><div class="rule-num">2.</div><div class="rule-text">Wait — do NOT enter yet. Watch for reversal candle.</div></div>
+          <div class="rule-entry"><div class="rule-num">3.</div><div class="rule-text">First <strong>red candle</strong> (PDH sweep) or <strong>green candle</strong> (PDL sweep) closes</div></div>
+          <div class="rule-entry"><div class="rule-num">4.</div><div class="rule-text">Entry when next candle breaks the reversal candle extreme</div></div>
+          <div class="rule-entry"><div class="rule-num">SL</div><div class="rule-text">Above reversal candle high (PDH) or below low (PDL) + $0.50</div></div>
+          <div class="rule-entry"><div class="rule-num">TP1</div><div class="rule-text">Nearest swing — book 50%, move SL to breakeven</div></div>
+          <div class="rule-entry"><div class="rule-num">TP2</div><div class="rule-text">Next swing — let remaining 50% run</div></div>
+          <div class="rule-entry"><div class="rule-num">skip</div><div class="rule-text">No reversal candle within 8 bars → reset and wait</div></div>
+          <div class="hbox hbox-yellow" style="margin-top:12px">
+            <div class="hbox-title">Gold Status: INACTIVE</div>
+            <div class="hbox-body">OANDA:XAUUSD feed stuck on bar from 8+ hours ago (1781888100). Price $4,155 far below PDL $4,201. No sweep setup available. Feed issue persistent all session.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header">Indicator Signals Reference</div>
+        <div class="card-body">
+          <div class="cond"><div class="cond-icon" style="background:rgba(88,166,255,.15);color:var(--blue)">S</div><div class="cond-label"><strong>SIG_LONG / SIG_SHORT</strong></div><div class="cond-val">Primary entry signals</div></div>
+          <div class="cond"><div class="cond-icon" style="background:rgba(88,166,255,.15);color:var(--blue)">A</div><div class="cond-label"><strong>ADX</strong></div><div class="cond-val">Trend strength filter</div></div>
+          <div class="cond"><div class="cond-icon" style="background:rgba(88,166,255,.15);color:var(--blue)">R</div><div class="cond-label"><strong>REGIME_TREND</strong></div><div class="cond-val">1=trend, 0=range</div></div>
+          <div class="cond"><div class="cond-icon" style="background:rgba(88,166,255,.15);color:var(--blue)">T</div><div class="cond-label"><strong>SuperTrend</strong></div><div class="cond-val">Dynamic SL + direction</div></div>
+          <div class="cond"><div class="cond-icon" style="background:rgba(88,166,255,.15);color:var(--blue)">E</div><div class="cond-label"><strong>EMA 50 / EMA 200</strong></div><div class="cond-val">Trend direction</div></div>
+          <div class="cond"><div class="cond-icon" style="background:rgba(88,166,255,.15);color:var(--blue)">P</div><div class="cond-label"><strong>SIG_PULL_L / SIG_PULL_S</strong></div><div class="cond-val">Pullback within trend</div></div>
+          <div class="cond"><div class="cond-icon" style="background:rgba(88,166,255,.15);color:var(--blue)">L</div><div class="cond-label"><strong>SIG_LIQ_S / SIG_LIQ_L</strong></div><div class="cond-val">Liquidity sweep signals</div></div>
+          <div class="cond"><div class="cond-icon" style="background:rgba(88,166,255,.15);color:var(--blue)">D</div><div class="cond-label"><strong>Dip Buy / Dip Sell</strong></div><div class="cond-val">Counter-trend scalp</div></div>
+          <div class="cond"><div class="cond-icon" style="background:rgba(88,166,255,.15);color:var(--blue)">W</div><div class="cond-label"><strong>Sweep L / Sweep S</strong></div><div class="cond-val">Stop sweep context</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">Locked Rules</div>
+        <div class="card-body">
+          <div class="cond"><div class="cond-label">BTC ADX minimum</div><div class="cond-val yellow">25 (hard filter)</div></div>
+          <div class="cond"><div class="cond-label">BTC size</div><div class="cond-val">0.007 BTC</div></div>
+          <div class="cond"><div class="cond-label">Gold size</div><div class="cond-val">0.5 oz</div></div>
+          <div class="cond"><div class="cond-label">Gold timeframe</div><div class="cond-val">1M</div></div>
+          <div class="cond"><div class="cond-label">Max open positions</div><div class="cond-val">1 (BTC OR Gold)</div></div>
+          <div class="cond"><div class="cond-label">Full autonomy</div><div class="cond-val green">Enabled</div></div>
+          <div class="cond"><div class="cond-label">Close method</div><div class="cond-val">Positions table ONLY</div></div>
+          <div class="cond"><div class="cond-label">Broker-side TP/SL</div><div class="cond-val green">Always set at entry</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal-overlay" onclick="closeModal(event)">
+  <div id="modal">
+    <div id="modal-header">
+      Trade Detail
+      <button id="modal-close" onclick="closeModalBtn()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ─── DATA ───
+const trades = [
+  {id:1,side:'LONG',entry:65775.1,exit:65715.5,size:0.005,pnl:-0.30,adx:16.5,result:'loss',note:'ADX 16.5 — below 20 hard filter',reason:'Entered before ADX hard filter was established'},
+  {id:2,side:'LONG',entry:65824.6,exit:65820.5,size:0.007,pnl:-0.03,adx:17.2,result:'loss',note:'ADX 17.2 — below 20 hard filter',reason:'Same mistake — ADX too low, lesson learned'},
+  {id:3,side:'LONG',entry:64633.5,exit:64699.0,size:0.007,pnl:0.46,adx:24.2,result:'win',note:'ADX 24.2 — Winner',reason:'First valid trade, SIG_LONG + good conditions'},
+  {id:4,side:'SHORT',entry:64560.0,exit:64607.0,size:0.007,pnl:-0.33,adx:21,result:'loss',note:'ADX 21 borderline — SuperTrend flipped BULL mid-trade',reason:'Force exit when SuperTrend flipped against position'},
+  {id:5,side:'LONG',entry:64606.6,exit:64583.0,size:0.007,pnl:-0.17,adx:22.4,result:'loss',note:'ADX 22.4 — REGIME flipped RANGE after entry',reason:'Force exit when regime shifted back to 0'},
+  {id:6,side:'LONG',entry:64745.1,exit:64732.0,size:0.007,pnl:-0.09,adx:25.5,result:'loss',note:'ADX 25.5 — regime flipped back to 0 after 4 cycles',reason:'Force exit regime flip'},
+  {id:7,side:'SHORT',entry:62664.0,exit:62850.0,size:0.007,pnl:-1.32,adx:31.3,result:'loss',note:'ADX 31.3 — stopped at SL when BTC reversed +$1,000',reason:'SIG_SHORT+SIG_PULL_S+DipSell — valid signal, unlucky reversal'},
+  {id:8,side:'LONG',entry:63584.7,exit:63552.2,size:0.007,pnl:-0.23,adx:47.3,result:'loss',note:'ADX 47.3 — force exit REGIME flip + SuperTrend BEAR',reason:'SIG_LONG+SIG_PULL_L+DipBuy — accidental short also opened'},
+  {id:9,side:'SHORT',entry:63552.2,exit:63543.0,size:0.007,pnl:0.06,adx:null,result:'win',note:'ACCIDENTAL — opened during long close, immediately closed',reason:'Separate SELL order after positions table close caused this'},
+];
+
+const cycles = [
+  {n:1,price:'$65,820',note:'First trade entry — ADX 16.5, below 20 filter. Entered anyway.',tags:['LONG','ADX❌']},
+  {n:5,price:'$65,715',note:'Trade #1 stopped. Lesson: ADX hard filter established.',tags:['Stop','−$0.30']},
+  {n:8,price:'$64,633',note:'Trade #3 entry — ADX 24.2, SIG_LONG. First real setup.',tags:['LONG✅','ADX✓']},
+  {n:10,price:'$64,699',note:'Trade #3 closed — winner! +$0.46',tags:['WIN','+$0.46']},
+  {n:18,price:'$62,664',note:'Trade #7 SHORT — ADX 31.3, SIG_SHORT+SIG_PULL_S+DipSell.',tags:['SHORT','ADX 31']},
+  {n:20,price:'$62,850',note:'Trade #7 SL hit — BTC reversed +$1,000. Largest loss.',tags:['SL HIT','−$1.32']},
+  {n:25,price:'$63,584',note:'Trade #8 LONG — ADX 47.3, SIG_LONG+SIG_PULL_L+DipBuy.',tags:['LONG','ADX 47']},
+  {n:26,price:'$63,552',note:'Trade #8 force exit — REGIME flip + ST BEAR. Accidental SHORT opened.',tags:['Force Exit','Accident']},
+  {n:28,price:'$63,775',note:'PDH swept! BTC hit $63,775 (+$111 above PDH $63,664). SIG_SHORT fires.',tags:['PDH Sweep','SIG_SHORT']},
+  {n:30,price:'$63,599',note:'ADX 48.6, SIG_SHORT+SIG_LIQ_S+Sweep_S. RSI 65 — too high for SHORT.',tags:['SHORT SETUP','RSI❌']},
+  {n:35,price:'$63,500',note:'RSI declining toward 50. ADX 47. SuperTrend $63,407 holding firm.',tags:['Watch','ADX↓']},
+  {n:38,price:'$63,450',note:'Closest to SHORT entry: RSI 48.8✓, ADX 48.6✓. Only ST gap $43.',tags:['4/5 SHORT','NEAR MISS']},
+  {n:39,price:'$63,432',note:'SIG_LONG+SIG_SHORT both fired simultaneously. Conflicting signals.',tags:['Conflicted','Wait']},
+  {n:41,price:'$63,449',note:'SIG_LONG cleared. Back to pure SHORT. RSI 48.7, ST gap $42.',tags:['SHORT','RSI✓']},
+  {n:43,price:'$63,470',note:'Bounce. SIG_LONG=0. SIG_SHORT persists. Market indecisive.',tags:['Chop','No Trade']},
+  {n:46,price:'$63,451',note:'Bearish reversal bar 4 BTC. RSI back below 50. Gap narrowed to $44.',tags:['Bear','4 BTC']},
+  {n:47,price:'$63,430',note:'Bar low $63,407 = exact SuperTrend level. 11 BTC vol spike.',tags:['ST TOUCH','11 BTC']},
+  {n:48,price:'$63,495',note:'52 BTC REVERSAL BAR at ST. Low $63,407, close at high. Rules protected from wrong-side SHORT.',tags:['52 BTC','ST Held']},
+  {n:49,price:'$63,518',note:'Gap up. Previous 52 BTC bar closed. ADX 41.8. SIG_LONG still absent.',tags:['Gap Up','SIG_LONG=0']},
+  {n:51,price:'$63,585',note:'32 BTC vol, bar high $63,623 — $41 from PDH. SIG_LONG still 0.',tags:['32 BTC','Near PDH']},
+  {n:52,price:'$63,584',note:'Chart anomaly: ADX 20.4, RANGE mode shown briefly. Resolved.',tags:['Glitch','No Trade']},
+  {n:54,price:'$63,550',note:'ADX snapped back to 40.9, TREND restored. SIG_SHORT returned.',tags:['ADX Back','TREND']},
+  {n:56,price:'$63,569',note:'RSI declining from 65→56. Gradual drift lower from $63,607.',tags:['RSI↓','Drift']},
+  {n:58,price:'$63,590',note:'ADX 39.4. RSI 58.5 stable. No signals. Ranging $63,537–$63,623.',tags:['Range','No Signal']},
+  {n:59,price:'$63,575',note:'Indicator data unavailable (chart loading). No trade decision.',tags:['No Data','Skip']},
+  {n:60,price:'$63,573',note:'ADX 38.8↓, RSI 56.6↓. EMA50 $63,425 rising. Watching for SHORT.',tags:['Current','ADX↓']},
+];
+
+// ─── TABS ───
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelector(`[onclick="switchTab('${name}')"]`).classList.add('active');
+  document.getElementById(`page-${name}`).classList.add('active');
+  if(name==='cycles') renderCycles();
+}
+
+// ─── TOAST ───
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ─── EXPORT ───
+function exportCSV(){
+  const rows=[['#','Side','Entry','Exit','Size','P&L','ADX','Result','Note']];
+  trades.forEach(t=>rows.push([t.id,t.side,t.entry,t.exit,t.size,t.pnl,t.adx||'—',t.result,t.note]));
+  const csv=rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='btc_trades.csv';a.click();
+  toast('CSV exported');
+}
+
+function copyJSON(){
+  navigator.clipboard.writeText(JSON.stringify({
+    balance:48.11,session_pnl:-2.02,cycle:60,trades,
+    current:{symbol:'OKX:BTCUSDT',price:63573,adx:38.8,rsi:56.6,regime:'TREND',position:'FLAT'}
+  },null,2));
+  toast('JSON copied to clipboard');
+}
+
+// ─── REFRESH ───
+function simulateRefresh(){
+  const btn=document.getElementById('refresh-btn');
+  btn.innerHTML='↻ Refreshing…';btn.disabled=true;
+  let prices=[63545,63558,63571,63580,63565,63573];
+  let i=0;
+  const iv=setInterval(()=>{
+    document.getElementById('ms-price').textContent='$'+prices[i++].toLocaleString();
+    if(i>=prices.length){clearInterval(iv);btn.innerHTML='↻ Refresh';btn.disabled=false;toast('Data refreshed — Cycle 60');}
+  },200);
+}
+
+// ─── TRADE TABLE ───
+let currentFilter='all', currentSort={key:'id',dir:1};
+let expandedRow=null;
+
+function renderTrades(){
+  let data=[...trades];
+  if(currentFilter==='LONG') data=data.filter(t=>t.side==='LONG');
+  else if(currentFilter==='SHORT') data=data.filter(t=>t.side==='SHORT');
+  else if(currentFilter==='win') data=data.filter(t=>t.result==='win');
+  else if(currentFilter==='loss') data=data.filter(t=>t.result==='loss');
+
+  const k=currentSort.key, d=currentSort.dir;
+  data.sort((a,b)=>{
+    const av=k==='pnl'?a.pnl:k==='adx'?a.adx||0:k==='entry'?a.entry:a.id;
+    const bv=k==='pnl'?b.pnl:k==='adx'?b.adx||0:k==='entry'?b.entry:b.id;
+    return (av-bv)*d;
+  });
+
+  const tbody=document.getElementById('trade-tbody');
+  tbody.innerHTML='';
+  data.forEach(t=>{
+    const pnlCls=t.pnl>0?'green':'red';
+    const pnlStr=(t.pnl>0?'+':'')+t.pnl.toFixed(2);
+    const resultTag=t.result==='win'?'<span class="tag tag-green">WIN</span>':'<span class="tag tag-red">LOSS</span>';
+    const tr=document.createElement('tr');
+    tr.className='trade-row';
+    tr.dataset.id=t.id;
+    tr.innerHTML=`
+      <td class="muted">${t.id}</td>
+      <td><span class="badge badge-${t.side.toLowerCase()}">${t.side}</span></td>
+      <td>$${t.entry.toLocaleString()}</td>
+      <td>$${t.exit.toLocaleString()}</td>
+      <td>${t.size} BTC</td>
+      <td class="${pnlCls}" style="font-weight:700">${pnlStr}</td>
+      <td class="${t.adx&&t.adx>=25?'green':t.adx?'yellow':'muted'}">${t.adx||'—'}</td>
+      <td>${resultTag}</td>
+      <td class="muted" style="font-size:11px">${t.note}</td>
+      <td><button class="btn btn-sm" onclick="openModal(${t.id},event)">Detail</button></td>
+    `;
+    tr.addEventListener('click',(e)=>{if(e.target.tagName==='BUTTON')return;toggleExpand(t,tr);});
+    tbody.appendChild(tr);
+
+    const dr=document.createElement('tr');
+    dr.className='detail-row';
+    dr.id='detail-'+t.id;
+    dr.innerHTML=`<td colspan="10"><div class="detail-inner hidden" id="detail-inner-${t.id}">
+      <div class="d-field"><label>Entry Price</label><span>$${t.entry.toLocaleString()}</span></div>
+      <div class="d-field"><label>Exit Price</label><span>$${t.exit.toLocaleString()}</span></div>
+      <div class="d-field"><label>P&L (USD)</label><span class="${pnlCls}">${pnlStr}</span></div>
+      <div class="d-field"><label>Size</label><span>${t.size} BTC</span></div>
+      <div class="d-field"><label>ADX at Entry</label><span>${t.adx||'—'}</span></div>
+      <div class="d-field"><label>Side</label><span>${t.side}</span></div>
+      <div class="d-field"><label>Result</label><span>${t.result.toUpperCase()}</span></div>
+      <div class="d-field"><label>Move (pips)</label><span>${((t.exit-t.entry)*(t.side==='LONG'?1:-1)).toFixed(1)}</span></div>
+      <div class="d-field" style="grid-column:1/-1"><label>Reason / Context</label><span style="color:var(--muted);font-weight:400">${t.reason}</span></div>
+    </div></td>`;
+    tbody.appendChild(dr);
+  });
+}
+
+function toggleExpand(t,tr){
+  const inner=document.getElementById('detail-inner-'+t.id);
+  const wasExpanded=!inner.classList.contains('hidden');
+  document.querySelectorAll('.detail-inner').forEach(d=>d.classList.add('hidden'));
+  document.querySelectorAll('.trade-row').forEach(r=>r.classList.remove('expanded'));
+  if(!wasExpanded){inner.classList.remove('hidden');tr.classList.add('expanded');}
+}
+
+function filterTrades(f,btn){
+  currentFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTrades();
+}
+
+function sortBy(key){
+  if(currentSort.key===key) currentSort.dir*=-1;
+  else{currentSort.key=key;currentSort.dir=1;}
+  renderTrades();
+}
+
+// ─── MODAL ───
+function openModal(id,e){
+  if(e)e.stopPropagation();
+  const t=trades.find(x=>x.id===id);
+  const pnlCls=t.pnl>0?'green':'red';
+  const pnlStr=(t.pnl>0?'+':'')+t.pnl.toFixed(2);
+  document.getElementById('modal-header').innerHTML=`Trade #${t.id} — ${t.side} BTC/USDT <button id="modal-close" onclick="closeModalBtn()">✕</button>`;
+  document.getElementById('modal-body').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+      <div class="stat-card"><div class="stat-label">Entry</div><div class="stat-value blue">$${t.entry.toLocaleString()}</div></div>
+      <div class="stat-card"><div class="stat-label">Exit</div><div class="stat-value">$${t.exit.toLocaleString()}</div></div>
+      <div class="stat-card"><div class="stat-label">P&L</div><div class="stat-value ${pnlCls}">${pnlStr}</div></div>
+      <div class="stat-card"><div class="stat-label">ADX at Entry</div><div class="stat-value ${t.adx&&t.adx>=25?'green':'yellow'}">${t.adx||'—'}</div></div>
+    </div>
+    <div class="hbox ${t.result==='win'?'hbox-green':'hbox-red'}" style="margin-bottom:12px">
+      <div class="hbox-title">${t.result==='win'?'✅ Winner':'❌ Loser'} — ${t.note}</div>
+      <div class="hbox-body">${t.reason}</div>
+    </div>
+    <div style="font-size:11px;color:var(--muted)">
+      <div style="margin-bottom:6px"><strong style="color:var(--text)">Move:</strong> ${((t.exit-t.entry)*(t.side==='LONG'?1:-1)).toFixed(1)} pts ${t.side==='LONG'?'up':'down'}</div>
+      <div><strong style="color:var(--text)">Size:</strong> ${t.size} BTC = ~$${(t.size*t.entry).toFixed(0)} notional</div>
+    </div>
+    <div style="text-align:right;margin-top:16px">
+      <button class="btn" onclick="copyTradeJSON(${t.id})">⎘ Copy trade JSON</button>
+    </div>
+  `;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+function copyTradeJSON(id){
+  const t=trades.find(x=>x.id===id);
+  navigator.clipboard.writeText(JSON.stringify(t,null,2));
+  toast('Trade JSON copied');
+}
+
+function closeModalBtn(){document.getElementById('modal-overlay').classList.remove('show');}
+function closeModal(e){if(e.target===document.getElementById('modal-overlay'))closeModalBtn();}
+
+// ─── CHARTS ───
+let chartMode='line';
+function drawPnLChart(){
+  const canvas=document.getElementById('pnl-chart');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.offsetWidth;const H=180;
+  canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;
+  ctx.scale(devicePixelRatio,devicePixelRatio);
+
+  let running=50.13;
+  const pts=[{x:0,y:running,label:'Start'}];
+  trades.forEach((t,i)=>{running+=t.pnl;pts.push({x:i+1,y:running,label:`#${t.id}`,pnl:t.pnl});});
+
+  const pad={t:16,r:16,b:32,l:52};
+  const cW=W-pad.l-pad.r, cH=H-pad.t-pad.b;
+  const minY=Math.min(...pts.map(p=>p.y))-0.3;
+  const maxY=Math.max(...pts.map(p=>p.y))+0.3;
+  const scX=i=>(i/(pts.length-1))*cW+pad.l;
+  const scY=v=>cH-(v-minY)/(maxY-minY)*cH+pad.t;
+
+  ctx.clearRect(0,0,W,H);
+  // grid
+  ctx.strokeStyle='rgba(48,54,61,.5)';ctx.lineWidth=1;
+  [0,.25,.5,.75,1].forEach(t=>{
+    const y=pad.t+t*cH;
+    ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();
+    const val=maxY-(maxY-minY)*t;
+    ctx.fillStyle='#484f58';ctx.font='10px monospace';ctx.textAlign='right';
+    ctx.fillText('$'+val.toFixed(2),pad.l-4,y+3);
+  });
+  // line
+  ctx.beginPath();ctx.strokeStyle='#58a6ff';ctx.lineWidth=2;
+  pts.forEach((p,i)=>{i===0?ctx.moveTo(scX(i),scY(p.y)):ctx.lineTo(scX(i),scY(p.y));});
+  ctx.stroke();
+  // fill
+  ctx.beginPath();
+  pts.forEach((p,i)=>{i===0?ctx.moveTo(scX(i),scY(p.y)):ctx.lineTo(scX(i),scY(p.y));});
+  ctx.lineTo(scX(pts.length-1),scY(minY));ctx.lineTo(scX(0),scY(minY));ctx.closePath();
+  ctx.fillStyle='rgba(88,166,255,.1)';ctx.fill();
+  // dots + labels
+  pts.forEach((p,i)=>{
+    const x=scX(i),y=scY(p.y);
+    ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);
+    ctx.fillStyle=p.pnl>0?'#3fb950':p.pnl<0?'#f85149':'#58a6ff';ctx.fill();
+    if(i>0){
+      ctx.fillStyle=p.pnl>0?'#3fb950':'#f85149';ctx.font='bold 9px monospace';
+      ctx.textAlign='center';
+      ctx.fillText((p.pnl>0?'+':'')+p.pnl.toFixed(2),x,y-8);
+    }
+  });
+  // x labels
+  ctx.fillStyle='#484f58';ctx.font='10px monospace';ctx.textAlign='center';
+  pts.forEach((p,i)=>{ctx.fillText(p.label,scX(i),H-pad.b+14);});
+}
+
+function drawBarChart(){
+  const canvas=document.getElementById('bar-chart');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.offsetWidth;const H=100;
+  canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;
+  ctx.scale(devicePixelRatio,devicePixelRatio);
+  ctx.clearRect(0,0,W,H);
+
+  const pad={t:10,r:10,b:24,l:10};
+  const cW=W-pad.l-pad.r;const cH=H-pad.t-pad.b;
+  const max=Math.max(...trades.map(t=>Math.abs(t.pnl)));
+  const bW=(cW/trades.length)*0.65;
+  const gap=(cW/trades.length)*0.35;
+
+  trades.forEach((t,i)=>{
+    const x=pad.l+i*(bW+gap)+gap/2;
+    const bH=(Math.abs(t.pnl)/max)*cH*0.85;
+    const y=t.pnl>0?pad.t+cH-bH:pad.t+cH;
+    ctx.fillStyle=t.pnl>0?'rgba(63,185,80,.75)':'rgba(248,81,73,.75)';
+    ctx.beginPath();ctx.roundRect(x,t.pnl>0?pad.t+cH-bH:pad.t+cH,bW,bH,2);ctx.fill();
+    ctx.fillStyle='#8b949e';ctx.font='9px monospace';ctx.textAlign='center';
+    ctx.fillText('#'+t.id,x+bW/2,H-pad.b+12);
+    ctx.fillStyle=t.pnl>0?'#3fb950':'#f85149';ctx.font='bold 9px monospace';
+    ctx.fillText((t.pnl>0?'+':'')+t.pnl.toFixed(2),x+bW/2,t.pnl>0?pad.t+cH-bH-4:pad.t+cH+bH+11);
+  });
+
+  // zero line
+  ctx.strokeStyle='rgba(48,54,61,.8)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t+cH);ctx.lineTo(W-pad.r,pad.t+cH);ctx.stroke();
+}
+
+function toggleChartMode(){drawPnLChart();}
+
+// ─── CYCLES ───
+function renderCycles(){
+  const container=document.getElementById('cycle-log');
+  const q=(document.getElementById('cycle-search')||{}).value||'';
+  container.innerHTML='';
+  cycles.filter(c=>!q||c.note.toLowerCase().includes(q.toLowerCase())||String(c.n).includes(q)||c.tags.some(t=>t.toLowerCase().includes(q.toLowerCase())))
+    .forEach(c=>{
+      const div=document.createElement('div');
+      div.className='cycle-entry';
+      div.innerHTML=`
+        <div class="c-num">${c.n}</div>
+        <div class="c-body">
+          <div class="c-price">${c.price}</div>
+          <div class="c-note">${c.note}</div>
+          <div class="c-tags">${c.tags.map(t=>`<span class="tag tag-blue">${t}</span>`).join('')}</div>
+        </div>`;
+      container.appendChild(div);
+    });
+}
+
+function filterCycles(){renderCycles();}
+
+// ─── INIT ───
+window.addEventListener('load',()=>{
+  renderTrades();
+  setTimeout(()=>{drawPnLChart();drawBarChart();},100);
+});
+window.addEventListener('resize',()=>{drawPnLChart();drawBarChart();});
+</script>
+</body>
+</html>
